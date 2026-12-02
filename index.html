@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulazione Interattiva - Le Leggi di Keplero</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono per dati numerici stabili -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        space: {
+                            950: '#050811',
+                            900: '#0B1021',
+                            800: '#131B36',
+                            700: '#1E294B',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #050811;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #1E294B;
+            border-radius: 999px;
+            border: 1px solid #334155;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -7px;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+            transition: transform 0.1s ease, background-color 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #7dd3fc;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0B1021;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1E294B;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- Header -->
+    <header class="bg-space-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                <svg class="w-5 h-5 text-space-950" fill="currentColor" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="5"/>
+                    <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white leading-tight">Le Leggi di Keplero</h1>
+                <p class="text-xs text-slate-400">Simulazione interattiva di meccanica celeste</p>
+            </div>
+        </div>
+
+        <!-- Controlli Riproduzione -->
+        <div class="flex items-center gap-2 bg-space-800/80 p-1.5 rounded-xl border border-slate-700/70">
+            <button id="btnPlayPause" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-space-950 font-semibold text-sm transition shadow-sm">
+                <svg id="iconPause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/></svg>
+                <svg id="iconPlay" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                <span id="textPlayPause">Pausa</span>
+            </button>
+            <button id="btnStep" title="Avanza di un passo temporale" class="p-2 rounded-lg bg-space-700 hover:bg-slate-600 text-slate-200 transition text-sm" aria-label="Passo singolo">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
+            </button>
+            <button id="btnReset" title="Riporta il pianeta al perielio" class="p-2 rounded-lg bg-space-700 hover:bg-slate-600 text-slate-200 transition text-sm" aria-label="Reset">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            </button>
+            <div class="hidden sm:flex items-center gap-2 pl-2 pr-1 border-l border-slate-700">
+                <span class="text-xs text-slate-400">Velocità:</span>
+                <select id="simSpeed" class="bg-space-900 text-xs text-slate-200 rounded-lg px-2 py-1 border border-slate-700 focus:outline-none focus:border-sky-500">
+                    <option value="0.25">0.25x (Lenta)</option>
+                    <option value="0.5">0.5x</option>
+                    <option value="1" selected>1.0x (Normale)</option>
+                    <option value="2">2.0x</option>
+                    <option value="4">4.0x (Rapida)</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        
+        <!-- Area Canvas Simulazione -->
+        <section class="relative flex-1 min-h-[420px] lg:min-h-0 bg-space-950 flex flex-col">
+            <div id="canvasContainer" class="relative flex-1 w-full h-full overflow-hidden">
+                <canvas id="orbitCanvas" class="block w-full h-full cursor-crosshair"></canvas>
+                
+                <!-- Overlay Dati Istantanei (Top-Left) -->
+                <div class="absolute top-3 left-3 pointer-events-none flex flex-wrap gap-2">
+                    <div class="bg-space-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl px-3.5 py-2 shadow-lg">
+                        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Distanza Stella ($r$)</div>
+                        <div class="font-mono text-base sm:text-lg font-semibold text-sky-400"><span id="valR">1.000</span> <span class="text-xs text-slate-400">UA</span></div>
+                    </div>
+                    <div class="bg-space-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl px-3.5 py-2 shadow-lg">
+                        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Velocità Orbitale ($v$)</div>
+                        <div class="font-mono text-base sm:text-lg font-semibold text-emerald-400"><span id="valV">29.78</span> <span class="text-xs text-slate-400">km/s</span></div>
+                    </div>
+                    <div class="bg-space-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl px-3.5 py-2 shadow-lg">
+                        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Tempo Trascorso ($t$)</div>
+                        <div class="font-mono text-base sm:text-lg font-semibold text-amber-300"><span id="valTime">0.00</span> <span class="text-xs text-slate-400">anni</span></div>
+                    </div>
+                </div>
+
+                <!-- Overlay Legenda Vettori & Punti (Bottom-Left) -->
+                <div class="absolute bottom-3 left-3 pointer-events-none bg-space-900/80 backdrop-blur-sm border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 flex flex-wrap gap-x-4 gap-y-1">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+                        <span>Stella ($F_1$)</span>
+                    </div>
+                    <div id="legendF2" class="flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full border border-slate-400"></span>
+                        <span>Fuoco vuoto ($F_2$)</span>
+                    </div>
+                    <div id="legendVecV" class="flex items-center gap-1.5">
+                        <span class="w-3 h-0.5 bg-emerald-400"></span>
+                        <span>Velocità ($\vec{v}$)</span>
+                    </div>
+                    <div id="legendVecF" class="flex items-center gap-1.5">
+                        <span class="w-3 h-0.5 bg-rose-500"></span>
+                        <span>Gravità ($\vec{F}_g$)</span>
+                    </div>
+                </div>
+
+                <!-- Controllo Zoom Rapido (Bottom-Right) -->
+                <div class="absolute bottom-3 right-3 flex items-center gap-1 bg-space-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl p-1">
+                    <button id="btnZoomOut" title="Riduci zoom" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-800 text-slate-300 font-bold">−</button>
+                    <span id="zoomLabel" class="text-xs font-mono px-1.5 text-slate-400">Auto</span>
+                    <button id="btnZoomIn" title="Aumenta zoom" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-800 text-slate-300 font-bold">+</button>
+                    <button id="btnZoomAuto" title="Adatta orbita allo schermo" class="px-2 h-7 text-xs rounded-lg hover:bg-slate-800 text-sky-400 font-medium border-l border-slate-700 ml-0.5">Adatta</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pannello di Controllo Laterale -->
+        <aside class="w-full lg:w-[410px] xl:w-[440px] bg-space-900 border-t lg:border-t-0 lg:border-l border-slate-800 overflow-y-auto p-4 sm:p-5 flex flex-col gap-5">
+
+            <!-- SEZIONE 1: Prima Legge (Geometria dell'Orbita) -->
+            <div class="bg-space-800/60 border border-slate-700/60 rounded-2xl p-4 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-700/60 pb-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-sky-500/20 text-sky-400 font-bold text-xs flex items-center justify-center border border-sky-500/30">1ª</span>
+                        <h2 class="font-semibold text-white text-sm sm:text-base">Prima Legge: Orbite Ellittiche</h2>
+                    </div>
+                </div>
+
+                <!-- Preset Pianeti -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-2">Preset rapidi del Sistema Solare:</label>
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <button data-preset="terra" class="preset-btn px-2 py-1.5 rounded-lg bg-space-700 hover:bg-sky-500/20 hover:border-sky-500/50 border border-slate-600/60 text-xs font-medium text-slate-200 transition">
+                            Terra<br><span class="text-[10px] text-slate-400 font-mono">e=0.017</span>
+                        </button>
+                        <button data-preset="marte" class="preset-btn px-2 py-1.5 rounded-lg bg-space-700 hover:bg-sky-500/20 hover:border-sky-500/50 border border-slate-600/60 text-xs font-medium text-slate-200 transition">
+                            Marte<br><span class="text-[10px] text-slate-400 font-mono">e=0.093</span>
+                        </button>
+                        <button data-preset="mercurio" class="preset-btn px-2 py-1.5 rounded-lg bg-space-700 hover:bg-sky-500/20 hover:border-sky-500/50 border border-slate-600/60 text-xs font-medium text-slate-200 transition">
+                            Mercurio<br><span class="text-[10px] text-slate-400 font-mono">e=0.206</span>
+                        </button>
+                        <button data-preset="cometa" class="preset-btn px-2 py-1.5 rounded-lg bg-space-700 hover:bg-sky-500/20 hover:border-sky-500/50 border border-slate-600/60 text-xs font-medium text-slate-200 transition">
+                            Cometa<br><span class="text-[10px] text-slate-400 font-mono">e=0.750</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Slider Eccentricità -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <label for="sliderE" class="text-xs font-medium text-slate-300">Eccentricità ($e$)</label>
+                        <span id="dispE" class="font-mono text-sm font-semibold text-sky-400 bg-space-950 px-2 py-0.5 rounded border border-slate-800">0.500</span>
+                    </div>
+                    <input type="range" id="sliderE" min="0" max="0.85" step="0.005" value="0.50" class="w-full">
+                    <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+                        <span>0.00 (Cerchio)</span>
+                        <span>0.85 (Molto allungata)</span>
+                    </div>
+                </div>
+
+                <!-- Slider Semiasse Maggiore -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <label for="sliderA" class="text-xs font-medium text-slate-300">Semiasse Maggiore ($a$)</label>
+                        <span id="dispA" class="font-mono text-sm font-semibold text-sky-400 bg-space-950 px-2 py-0.5 rounded border border-slate-800">1.50 UA</span>
+                    </div>
+                    <input type="range" id="sliderA" min="0.50" max="4.00" step="0.05" value="1.50" class="w-full">
+                    <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+                        <span>0.50 UA</span>
+                        <span>4.00 UA</span>
+                    </div>
+                </div>
+
+                <!-- Opzioni Visive Geometria e Vettori -->
+                <div class="pt-1 grid grid-cols-2 gap-2 text-xs">
+                    <label class="flex items-center gap-2 cursor-pointer select-none text-slate-300 hover:text-white">
+                        <input type="checkbox" id="chkGeometry" checked class="rounded bg-space-950 border-slate-600 text-sky-500 focus:ring-0">
+                        <span>Assi, Fuochi e Apsidi</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer select-none text-slate-300 hover:text-white">
+                        <input type="checkbox" id="chkVectors" checked class="rounded bg-space-950 border-slate-600 text-sky-500 focus:ring-0">
+                        <span>Vettori $\vec{v}$ e $\vec{F}_g$</span>
+                    </label>
+                </div>
+
+                <!-- Riepilogo Parametri Geometrici -->
+                <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-700/50 text-center">
+                    <div class="bg-space-900/80 rounded-lg p-1.5 border border-slate-800">
+                        <div class="text-[10px] text-slate-400">Perielio ($r_p$)</div>
+                        <div id="valPerihelion" class="font-mono text-xs font-semibold text-slate-200">0.75 UA</div>
+                    </div>
+                    <div class="bg-space-900/80 rounded-lg p-1.5 border border-slate-800">
+                        <div class="text-[10px] text-slate-400">Afelio ($r_a$)</div>
+                        <div id="valAphelion" class="font-mono text-xs font-semibold text-slate-200">2.25 UA</div>
+                    </div>
+                    <div class="bg-space-900/80 rounded-lg p-1.5 border border-slate-800">
+                        <div class="text-[10px] text-slate-400">Semiasse ($b$)</div>
+                        <div id="valB" class="font-mono text-xs font-semibold text-slate-200">1.30 UA</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEZIONE 2: Seconda Legge (Legge delle Aree) -->
+            <div class="bg-space-800/60 border border-slate-700/60 rounded-2xl p-4 space-y-3.5">
+                <div class="flex items-center justify-between border-b border-slate-700/60 pb-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 font-bold text-xs flex items-center justify-center border border-emerald-500/30">2ª</span>
+                        <h2 class="font-semibold text-white text-sm sm:text-base">Seconda Legge: Aree Spazzate</h2>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="chkAreas" checked class="sr-only peer">
+                        <div class="w-9 h-5 bg-space-950 peer-focus:outline-none rounded-full peer border border-slate-600 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-300 after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500 peer-checked:after:bg-white"></div>
+                    </label>
+                </div>
+
+                <div id="areaControls" class="space-y-3 transition-opacity">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="selectSectors" class="text-xs text-slate-300">Suddivisione orbita ($\Delta t = T / N$):</label>
+                        <select id="selectSectors" class="bg-space-950 text-xs text-slate-200 rounded-lg px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:border-emerald-500">
+                            <option value="6">6 settori</option>
+                            <option value="8">8 settori</option>
+                            <option value="12" selected>12 settori</option>
+                            <option value="16">16 settori</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="selectAreaMode" class="text-xs text-slate-300">Modalità visualizzazione:</label>
+                        <select id="selectAreaMode" class="bg-space-950 text-xs text-slate-200 rounded-lg px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:border-emerald-500">
+                            <option value="dynamic" selected>Dinamica (scia progressiva)</option>
+                            <option value="all">Mostra tutti i settori</option>
+                        </select>
+                    </div>
+
+                    <!-- Box Calcolo Costanza Area -->
+                    <div class="bg-space-950/90 border border-emerald-500/30 rounded-xl p-3 space-y-1.5">
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="text-slate-400">Intervallo di tempo ($\Delta t$):</span>
+                            <span id="valDeltaT" class="font-mono font-medium text-slate-200">0.153 anni</span>
+                        </div>
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="text-slate-400">Area spazzata in $\Delta t$ ($\Delta A$):</span>
+                            <span id="valDeltaA" class="font-mono font-semibold text-emerald-400">0.510 UA²</span>
+                        </div>
+                        <div class="flex justify-between items-center text-xs pt-1 border-t border-slate-800">
+                            <span class="text-slate-400">Velocità areolare ($\Delta A / \Delta t$):</span>
+                            <span id="valArealVel" class="font-mono font-medium text-emerald-300">3.33 UA²/anno</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 pt-1 leading-relaxed">
+                            Ogni settore colorato ha esattamente la stessa area (<strong class="text-emerald-400 font-normal">$\Delta A = \text{costante}$</strong>): vicino alla stella l'arco è più lungo perché il pianeta accelera.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEZIONE 3: Terza Legge (Armonia dei Mondi) -->
+            <div class="bg-space-800/60 border border-slate-700/60 rounded-2xl p-4 space-y-3.5">
+                <div class="flex items-center justify-between border-b border-slate-700/60 pb-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-400 font-bold text-xs flex items-center justify-center border border-amber-500/30">3ª</span>
+                        <h2 class="font-semibold text-white text-sm sm:text-base">Terza Legge: Periodi e Distanze</h2>
+                    </div>
+                </div>
+
+                <!-- Slider Massa Stella -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <label for="sliderM" class="text-xs font-medium text-slate-300">Massa della Stella ($M$)</label>
+                        <span id="dispM" class="font-mono text-sm font-semibold text-amber-400 bg-space-950 px-2 py-0.5 rounded border border-slate-800">1.00 M☉</span>
+                    </div>
+                    <input type="range" id="sliderM" min="0.50" max="3.00" step="0.10" value="1.00" class="w-full">
+                    <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+                        <span>0.5 M☉ (Nana)</span>
+                        <span>1.0 M☉ (Sole)</span>
+                        <span>3.0 M☉ (Gigante)</span>
+                    </div>
+                </div>
+
+                <!-- Tabella Verifica Matematica T^2 / a^3 -->
+                <div class="bg-space-950/90 border border-amber-500/30 rounded-xl p-3 space-y-2">
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="text-slate-400">Periodo orbitale ($T$):</span>
+                        <span id="valPeriod" class="font-mono font-semibold text-white">1.837 anni</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <div class="bg-space-900 rounded-lg p-2 border border-slate-800">
+                            <div class="text-[10px] text-slate-400">$T^2$ (anni²)</div>
+                            <div id="valT2" class="font-mono text-xs sm:text-sm font-semibold text-slate-200">3.375</div>
+                        </div>
+                        <div class="bg-space-900 rounded-lg p-2 border border-slate-800">
+                            <div class="text-[10px] text-slate-400">$a^3$ (UA³)</div>
+                            <div id="valA3" class="font-mono text-xs sm:text-sm font-semibold text-slate-200">3.375</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2 mt-1">
+                        <span class="text-xs font-medium text-amber-200">Rapporto $k = \frac{T^2}{a^3}$:</span>
+                        <span id="valRatio" class="font-mono text-sm sm:text-base font-bold text-amber-400">1.000 <span class="text-[10px] font-normal text-amber-300/80">anni²/UA³</span></span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 leading-relaxed">
+                        Variando $a$ o $e$, il rapporto $T^2/a^3 = 1/M$ resta invariato finché non si modifica la massa $M$ della stella centrale.
+                    </p>
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <script>
+        /**
+         * SIMULAZIONE INTERATTIVA DELLE LEGGI DI KEPLERO
+         * Modello fisico accurato basato sulla soluzione numerica dell'Equazione di Keplero:
+         * M = E - e * sin(E)
+         * Unità canoniche:
+         * - Distanza: Unità Astronomiche (UA)
+         * - Tempo: Anni terrestri (yr)
+         * - Massa: Masse Solari (M_sun)
+         * - Costante gravitazionale eliocentrica: G * M_sun = 4 * pi^2 UA^3 / yr^2
+         * - Velocità orbitale terrestre media: 29.7847 km/s (= 2*pi UA/yr)
+         */
+
+        const canvas = document.getElementById('orbitCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvasContainer');
+
+        // Costanti fisiche
+        const TWO_PI = Math.PI * 2;
+        const AU_PER_YR_TO_KM_S = 4.74047; // 1 UA/anno in km/s (2*pi * 4.74047 ≈ 29.785 km/s)
+
+        // Stato della simulazione
+        const state = {
+            a: 1.50,            // Semiasse maggiore (UA)
+            e: 0.50,            // Eccentricità [0, 0.85]
+            M_star: 1.00,       // Massa stella (M_sun)
+            time: 0,            // Tempo trascorso (anni)
+            isPlaying: true,
+            simSpeed: 1.0,      // Moltiplicatore velocità animazione
+            showAreas: true,    // Visualizza settori seconda legge
+            numSectors: 12,     // Numero di settori uguali nel tempo
+            areaMode: 'dynamic',// 'dynamic' | 'all'
+            showGeometry: true, // Assi, fuochi, apsidi
+            showVectors: true,  // Vettori velocità e forza
+            userZoom: null,     // Fattore di scala pixel/UA (null = auto-fit)
+            stars: []           // Sfondo stellare statico generato al load
+        };
+
+        // Genera stelle di sfondo per estetica spaziale
+        function generateBackgroundStars(count = 140) {
+            state.stars = [];
+            for (let i = 0; i < count; i++) {
+                state.stars.push({
+                    x: Math.random(),
+                    y: Math.random(),
+                    radius: Math.random() * 1.4 + 0.3,
+                    alpha: Math.random() * 0.6 + 0.15
+                });
+            }
+        }
+
+        /**
+         * Risolutore dell'Equazione di Keplero: M = E - e * sin(E)
+         * Utilizza il metodo di Newton-Raphson per ottenere l'anomalia eccentrica E
+         * data l'anomalia media M e l'eccentricità e.
+         */
+        function solveKepler(M, e) {
+            // Normalizza M in [0, 2*PI)
+            M = ((M % TWO_PI) + TWO_PI) % TWO_PI;
+            
+            // Stima iniziale
+            let E = e < 0.8 ? M : Math.PI;
+            const maxIter = 30;
+            const tolerance = 1e-10;
+
+            for (let i = 0; i < maxIter; i++) {
+                const f = E - e * Math.sin(E) - M;
+                const fPrime = 1 - e * Math.cos(E);
+                const delta = f / fPrime;
+                E -= delta;
+                if (Math.abs(delta) < tolerance) break;
+            }
+            return E;
+        }
+
+        /**
+         * Calcola le coordinate cartesiane (in UA) nel sistema centrato sul fuoco F1 (Stella)
+         * Perielio a destra (+x), Afelio a sinistra (-x).
+         * Formula:
+         * x = a * (cos(E) - e)
+         * y = a * sqrt(1 - e^2) * sin(E)
+         */
+        function getOrbitPositionFromE(E, a, e) {
+            const b = a * Math.sqrt(1 - e * e);
+            const x = a * (Math.cos(E) - e);
+            const y = b * Math.sin(E);
+            const r = a * (1 - e * Math.cos(E));
+            return { x, y, r };
+        }
+
+        // Calcola il periodo orbitale T (in anni) dalla Terza Legge: T = sqrt(a^3 / M_star)
+        function getOrbitalPeriod() {
+            return Math.sqrt(Math.pow(state.a, 3) / state.M_star);
+        }
+
+        // Calcola la scala pixel per UA (automatica o manuale)
+        function getScale(width, height) {
+            if (state.userZoom !== null) {
+                return state.userZoom;
+            }
+            // Calcola ingombro massimo dell'orbita con margine di sicurezza
+            // L'orbita va da x = -a(1+e) (afelio) a x = +a(1-e) (perielio)
+            // Poiché F1 è al centro dello schermo o leggermente spostato per centrare l'ellisse:
+            // Centriamo geometricamente l'ellisse nel canvas!
+            const maxHalfWidth = state.a * 1.18;
+            const b = state.a * Math.sqrt(1 - state.e * state.e);
+            const maxHalfHeight = Math.max(b * 1.25, state.a * 0.45);
+
+            const scaleX = (width * 0.44) / maxHalfWidth;
+            const scaleY = (height * 0.42) / maxHalfHeight;
+            return Math.max(25, Math.min(scaleX, scaleY));
+        }
+
+        // Ridimensionamento fluido del canvas (HiDPI support)
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            draw();
+        }
+
+        // Aggiorna tutti i valori numerici nell'interfaccia HTML
+        function updateUI(currentR, currentV) {
+            const T = getOrbitalPeriod();
+            const b = state.a * Math.sqrt(1 - state.e * state.e);
+            const rp = state.a * (1 - state.e);
+            const ra = state.a * (1 + state.e);
+
+            // Dati istantanei
+            document.getElementById('valR').textContent = currentR.toFixed(3);
+            document.getElementById('valV').textContent = currentV.toFixed(2);
+            document.getElementById('valTime').textContent = state.time.toFixed(2);
+
+            // Parametri Prima Legge
+            document.getElementById('dispE').textContent = state.e.toFixed(3);
+            document.getElementById('dispA').textContent = state.a.toFixed(2) + ' UA';
+            document.getElementById('valPerihelion').textContent = rp.toFixed(2) + ' UA';
+            document.getElementById('valAphelion').textContent = ra.toFixed(2) + ' UA';
+            document.getElementById('valB').textContent = b.toFixed(2) + ' UA';
+
+            // Parametri Seconda Legge
+            const totalArea = Math.PI * state.a * b;
+            const deltaT = T / state.numSectors;
+            const deltaA = totalArea / state.numSectors;
+            const arealVel = totalArea / T;
+
+            document.getElementById('valDeltaT').textContent = deltaT.toFixed(3) + ' anni';
+            document.getElementById('valDeltaA').textContent = deltaA.toFixed(3) + ' UA²';
+            document.getElementById('valArealVel').textContent = arealVel.toFixed(2) + ' UA²/anno';
+
+            // Parametri Terza Legge
+            const T2 = T * T;
+            const a3 = Math.pow(state.a, 3);
+            const ratio = T2 / a3; // Equivale a 1 / M_star
+
+            document.getElementById('dispM').textContent = state.M_star.toFixed(2) + ' M☉';
+            document.getElementById('valPeriod').textContent = T.toFixed(3) + ' anni';
+            document.getElementById('valT2').textContent = T2.toFixed(3);
+            document.getElementById('valA3').textContent = a3.toFixed(3);
+            document.getElementById('valRatio').innerHTML = `${ratio.toFixed(3)} <span class="text-[10px] font-normal text-amber-300/80">anni²/UA³</span>`;
+
+            // Legenda visibilità
+            document.getElementById('legendF2').style.display = state.showGeometry ? 'flex' : 'none';
+            document.getElementById('legendVecV').style.display = state.showVectors ? 'flex' : 'none';
+            document.getElementById('legendVecF').style.display = state.showVectors ? 'flex' : 'none';
+            document.getElementById('zoomLabel').textContent = state.userZoom === null ? 'Auto' : Math.round(state.userZoom) + ' px/UA';
+        }
+
+        // Disegna freccia vettoriale sul canvas
+        function drawArrow(fromX, fromY, toX, toY, color, label) {
+            const dx = toX - fromX;
+            const dy = toY - fromY;
+            const len = Math.hypot(dx, dy);
+            if (len < 4) return;
+
+            const angle = Math.atan2(dy, dx);
+            const headLen = Math.min(10, len * 0.35);
+
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.stroke();
+
+            // Punta freccia
+            ctx.beginPath();
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headLen * Math.cos(angle - Math.PI / 6), toY - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(toX - headLen * Math.cos(angle + Math.PI / 6), toY - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+
+            // Etichetta vettore
+            if (label) {
+                ctx.font = '600 12px Inter, sans-serif';
+                ctx.fillText(label, toX + 8 * Math.cos(angle), toY + 8 * Math.sin(angle));
+            }
+            ctx.restore();
+        }
+
+        // Disegna un singolo settore spazzato dal fuoco F1 tra anomalia media M1 e M2
+        function drawSweptSector(M1, M2, starScreenX, starScreenY, scale, fillStyle, strokeStyle) {
+            const steps = 24;
+            ctx.beginPath();
+            ctx.moveTo(starScreenX, starScreenY);
+
+            for (let i = 0; i <= steps; i++) {
+                const M = M1 + (M2 - M1) * (i / steps);
+                const E = solveKepler(M, state.e);
+                const pos = getOrbitPositionFromE(E, state.a, state.e);
+                // Nota: su canvas Y cresce verso il basso, invertiamo Y per moto antiorario standard
+                const sx = starScreenX + pos.x * scale;
+                const sy = starScreenY - pos.y * scale;
+                ctx.lineTo(sx, sy);
+            }
+
+            ctx.closePath();
+            ctx.fillStyle = fillStyle;
+            ctx.fill();
+            if (strokeStyle) {
+                ctx.strokeStyle = strokeStyle;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+        }
+
+        // Funzione principale di rendering
+        function draw() {
+            const rect = container.getBoundingClientRect();
+            const width = rect.width;
+            const height = rect.height;
+
+            // 1. Sfondo spaziale
+            ctx.fillStyle = '#050811';
+            ctx.fillRect(0, 0, width, height);
+
+            // Stelline di sfondo
+            for (const s of state.stars) {
+                ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha})`;
+                ctx.beginPath();
+                ctx.arc(s.x * width, s.y * height, s.radius, 0, TWO_PI);
+                ctx.fill();
+            }
+
+            const scale = getScale(width, height);
+            const c = state.a * state.e; // Distanza dal centro dell'ellisse al fuoco (UA)
+            const b = state.a * Math.sqrt(1 - state.e * state.e);
+
+            // Centriamo il centro geometrico dell'ellisse al centro del canvas
+            const ellipseCenterX = width / 2;
+            const ellipseCenterY = height / 2 + 12; // leggero offset per i box in alto
+
+            // Coordinate sullo schermo dei due fuochi (F1 = Stella a destra, F2 = Fuoco vuoto a sinistra)
+            const f1X = ellipseCenterX + c * scale;
+            const f1Y = ellipseCenterY;
+            const f2X = ellipseCenterX - c * scale;
+            const f2Y = ellipseCenterY;
+
+            // 2. Griglia polare/cartesiana sottile centrata sulla stella
+            ctx.save();
+            ctx.strokeStyle = 'rgba(30, 41, 75, 0.45)';
+            ctx.lineWidth = 1;
+            const gridStep = scale; // 1 UA
+            if (gridStep > 20) {
+                // Cerchi concentrici di riferimento ogni 1 UA dalla stella
+                for (let rUA = 1; rUA <= 8; rUA++) {
+                    const radPx = rUA * scale;
+                    if (radPx > Math.max(width, height) * 1.2) break;
+                    ctx.beginPath();
+                    ctx.arc(f1X, f1Y, radPx, 0, TWO_PI);
+                    ctx.stroke();
+
+                    // Etichetta scala UA sull'asse
+                    if (rUA <= 4) {
+                        ctx.fillStyle = 'rgba(100, 116, 139, 0.6)';
+                        ctx.font = '10px JetBrains Mono, monospace';
+                        ctx.fillText(`${rUA} UA`, f1X + 4, f1Y - radPx - 3);
+                    }
+                }
+            }
+            ctx.restore();
+
+            // Calcolo posizione attuale del pianeta
+            const T = getOrbitalPeriod();
+            const meanMotion = TWO_PI / T; // n = 2*pi / T
+            const currentM = ((state.time * meanMotion) % TWO_PI + TWO_PI) % TWO_PI;
+            const currentE = solveKepler(currentM, state.e);
+            const planetPos = getOrbitPositionFromE(currentE, state.a, state.e);
+
+            const planetX = f1X + planetPos.x * scale;
+            const planetY = f1Y - planetPos.y * scale;
+
+            // 3. Seconda Legge: Settori spazzati
+            if (state.showAreas) {
+                const N = state.numSectors;
+                const dM = TWO_PI / N;
+
+                if (state.areaMode === 'all') {
+                    // Mostra tutti gli N settori statici con colori alternati
+                    for (let i = 0; i < N; i++) {
+                        const mStart = i * dM;
+                        const mEnd = (i + 1) * dM;
+                        const isCurrent = currentM >= mStart && currentM < mEnd;
+                        const fill = isCurrent
+                            ? 'rgba(16, 185, 129, 0.38)'
+                            : (i % 2 === 0 ? 'rgba(56, 189, 248, 0.14)' : 'rgba(16, 185, 129, 0.12)');
+                        const stroke = isCurrent ? 'rgba(52, 211, 153, 0.8)' : 'rgba(148, 163, 184, 0.25)';
+                        drawSweptSector(mStart, mEnd, f1X, f1Y, scale, fill, stroke);
+                    }
+                } else {
+                    // Modalità dinamica: mostra i settori completati nel ciclo corrente + settore in corso
+                    const currentSectorIdx = Math.floor(currentM / dM);
+                    for (let i = 0; i < currentSectorIdx; i++) {
+                        const mStart = i * dM;
+                        const mEnd = (i + 1) * dM;
+                        const fill = i % 2 === 0 ? 'rgba(56, 189, 248, 0.16)' : 'rgba(16, 185, 129, 0.16)';
+                        drawSweptSector(mStart, mEnd, f1X, f1Y, scale, fill, 'rgba(148, 163, 184, 0.25)');
+                    }
+                    // Settore attualmente in fase di spazzamento
+                    const activeStart = currentSectorIdx * dM;
+                    drawSweptSector(activeStart, currentM, f1X, f1Y, scale, 'rgba(16, 185, 129, 0.36)', 'rgba(52, 211, 153, 0.75)');
+                }
+            }
+
+            // 4. Traiettoria Ellittica
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(ellipseCenterX, ellipseCenterY, state.a * scale, b * scale, 0, 0, TWO_PI);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+
+            // 5. Prima Legge: Elementi geometrici (Assi, Centro, Fuoco vuoto F2, Perielio, Afelio)
+            if (state.showGeometry) {
+                ctx.save();
+                ctx.setLineDash([4, 4]);
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+                ctx.lineWidth = 1.2;
+
+                // Asse maggiore (da afelio a perielio)
+                const aphelionX = ellipseCenterX - state.a * scale;
+                const perihelionX = ellipseCenterX + state.a * scale;
+                ctx.beginPath();
+                ctx.moveTo(aphelionX, ellipseCenterY);
+                ctx.lineTo(perihelionX, ellipseCenterY);
+                ctx.stroke();
+
+                // Asse minore
+                ctx.beginPath();
+                ctx.moveTo(ellipseCenterX, ellipseCenterY - b * scale);
+                ctx.lineTo(ellipseCenterX, ellipseCenterY + b * scale);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Centro dell'ellisse (crocetta)
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.6)';
+                ctx.beginPath();
+                ctx.moveTo(ellipseCenterX - 4, ellipseCenterY);
+                ctx.lineTo(ellipseCenterX + 4, ellipseCenterY);
+                ctx.moveTo(ellipseCenterX, ellipseCenterY - 4);
+                ctx.lineTo(ellipseCenterX, ellipseCenterY + 4);
+                ctx.stroke();
+
+                // Secondo fuoco vuoto (F2) se e > 0.01
+                if (state.e > 0.01) {
+                    ctx.beginPath();
+                    ctx.arc(f2X, f2Y, 4, 0, TWO_PI);
+                    ctx.strokeStyle = 'rgba(148, 163, 184, 0.85)';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+
+                    ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+                    ctx.font = '500 11px Inter, sans-serif';
+                    ctx.fillText('F₂', f2X - 6, f2Y + 16);
+                }
+
+                // Etichette Perielio e Afelio
+                ctx.fillStyle = 'rgba(148, 163, 184, 0.8)';
+                ctx.font = '500 11px Inter, sans-serif';
+                ctx.fillText('Perielio', perihelionX + 6, ellipseCenterY + 4);
+                ctx.textAlign = 'right';
+                ctx.fillText('Afelio', aphelionX - 6, ellipseCenterY + 4);
+                ctx.textAlign = 'left';
+
+                // Etichetta semiasse a
+                if (state.a * scale > 55) {
+                    ctx.fillStyle = 'rgba(56, 189, 248, 0.75)';
+                    ctx.fillText('a', ellipseCenterX + (state.a * scale) * 0.5, ellipseCenterY - 6);
+                }
+                ctx.restore();
+            }
+
+            // Raggio vettore r (linea tra stella e pianeta)
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(f1X, f1Y);
+            ctx.lineTo(planetX, planetY);
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.restore();
+
+            // 6. Disegno della Stella (Sole) in F1
+            const starRadius = Math.max(10, Math.min(22, 12 * Math.cbrt(state.M_star)));
+            const sunGlow = ctx.createRadialGradient(f1X, f1Y, starRadius * 0.2, f1X, f1Y, starRadius * 2.8);
+            sunGlow.addColorStop(0, 'rgba(253, 224, 71, 0.95)');
+            sunGlow.addColorStop(0.4, 'rgba(245, 158, 11, 0.45)');
+            sunGlow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+
+            ctx.fillStyle = sunGlow;
+            ctx.beginPath();
+            ctx.arc(f1X, f1Y, starRadius * 2.8, 0, TWO_PI);
+            ctx.fill();
+
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(f1X, f1Y, starRadius, 0, TWO_PI);
+            ctx.fill();
+
+            if (state.showGeometry) {
+                ctx.fillStyle = '#fbbf24';
+                ctx.font = '600 11px Inter, sans-serif';
+                ctx.fillText('F₁', f1X - 6, f1Y + starRadius + 13);
+            }
+
+            // 7. Calcolo Velocità Istantanea (Equazione della vis-viva)
+            // v^2 = G * M * (2/r - 1/a) dove G*M_sun = 4*pi^2 UA^3/yr^2
+            const mu = 4 * Math.PI * Math.PI * state.M_star;
+            const v_AU_yr = Math.sqrt(mu * (2 / planetPos.r - 1 / state.a));
+            const v_km_s = v_AU_yr * AU_PER_YR_TO_KM_S;
+
+            // 8. Vettori Fisici: Velocità (v) e Forza Gravitazionale (Fg)
+            if (state.showVectors) {
+                // Direzione tangente all'ellisse in funzione di E:
+                // dx/dE = -a * sin(E), dy/dE = b * cos(E)
+                const tx = -state.a * Math.sin(currentE);
+                const ty = b * Math.cos(currentE);
+                const tNorm = Math.hypot(tx, ty);
+                const ux = tx / tNorm;
+                const uy = ty / tNorm;
+
+                // Scala visiva vettore velocità proporzionale a v_km_s
+                const vArrowLen = Math.min(110, Math.max(20, v_km_s * 1.45));
+                drawArrow(
+                    planetX,
+                    planetY,
+                    planetX + ux * vArrowLen,
+                    planetY - uy * vArrowLen, // Y invertita su canvas
+                    '#34d399',
+                    'v'
+                );
+
+                // Versore radiale verso la stella (-x/r, -y/r)
+                const rx = -planetPos.x / planetPos.r;
+                const ry = -planetPos.y / planetPos.r;
+                // Forza gravitazionale proporzionale a M / r^2 (limitata visivamente per evitare esplosioni al perielio)
+                const rawF = (state.M_star / (planetPos.r * planetPos.r)) * 38;
+                const fArrowLen = Math.min(115, Math.max(18, rawF));
+
+                drawArrow(
+                    planetX,
+                    planetY,
+                    planetX + rx * fArrowLen,
+                    planetY - ry * fArrowLen,
+                    '#f43f5e',
+                    'Fg'
+                );
+            }
+
+            // 9. Disegno del Pianeta
+            ctx.save();
+            // Alone pianeta
+            const planetGlow = ctx.createRadialGradient(planetX, planetY, 2, planetX, planetY, 16);
+            planetGlow.addColorStop(0, 'rgba(56, 189, 248, 0.7)');
+            planetGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = planetGlow;
+            ctx.beginPath();
+            ctx.arc(planetX, planetY, 16, 0, TWO_PI);
+            ctx.fill();
+
+            // Corpo pianeta
+            const bodyGrad = ctx.createRadialGradient(planetX - 2, planetY - 2, 1, planetX, planetY, 7.5);
+            bodyGrad.addColorStop(0, '#bae6fd');
+            bodyGrad.addColorStop(0.5, '#0284c7');
+            bodyGrad.addColorStop(1, '#0c4a6e');
+            ctx.fillStyle = bodyGrad;
+            ctx.beginPath();
+            ctx.arc(planetX, planetY, 7.5, 0, TWO_PI);
+            ctx.fill();
+            ctx.strokeStyle = '#e0f2fe';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.restore();
+
+            // Aggiorna pannello numerico
+            updateUI(planetPos.r, v_km_s);
+        }
+
+        // Loop di animazione
+        let lastTimestamp = null;
+        function animate(timestamp) {
+            if (lastTimestamp !== null && state.isPlaying) {
+                const dtSeconds = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+                // Velocità base: 0.45 anni simulati per secondo reale a velocità 1x
+                state.time += dtSeconds * 0.45 * state.simSpeed;
+            }
+            lastTimestamp = timestamp;
+            draw();
+            requestAnimationFrame(animate);
+        }
+
+        // --- EVENT LISTENERS & CONTROLLI ---
+
+        // Play / Pausa
+        const btnPlayPause = document.getElementById('btnPlayPause');
+        const iconPlay = document.getElementById('iconPlay');
+        const iconPause = document.getElementById('iconPause');
+        const textPlayPause = document.getElementById('textPlayPause');
+
+        function setPlaying(play) {
+            state.isPlaying = play;
+            if (play) {
+                iconPause.classList.remove('hidden');
+                iconPlay.classList.add('hidden');
+                textPlayPause.textContent = 'Pausa';
+            } else {
+                iconPause.classList.add('hidden');
+                iconPlay.classList.remove('hidden');
+                textPlayPause.textContent = 'Avvia';
+            }
+        }
+
+        btnPlayPause.addEventListener('click', () => setPlaying(!state.isPlaying));
+
+        // Passo singolo
+        document.getElementById('btnStep').addEventListener('click', () => {
+            setPlaying(false);
+            const T = getOrbitalPeriod();
+            state.time += T / 48; // Avanza di 1/48 di periodo
+            draw();
+        });
+
+        // Reset al perielio
+        document.getElementById('btnReset').addEventListener('click', () => {
+            state.time = 0;
+            draw();
+        });
+
+        // Velocità simulazione
+        document.getElementById('simSpeed').addEventListener('change', (e) => {
+            state.simSpeed = parseFloat(e.target.value);
+        });
+
+        // Slider Eccentricità (e)
+        const sliderE = document.getElementById('sliderE');
+        sliderE.addEventListener('input', (e) => {
+            state.e = parseFloat(e.target.value);
+            draw();
+        });
+
+        // Slider Semiasse Maggiore (a)
+        const sliderA = document.getElementById('sliderA');
+        sliderA.addEventListener('input', (e) => {
+            state.a = parseFloat(e.target.value);
+            draw();
+        });
+
+        // Slider Massa Stella (M)
+        const sliderM = document.getElementById('sliderM');
+        sliderM.addEventListener('input', (e) => {
+            state.M_star = parseFloat(e.target.value);
+            draw();
+        });
+
+        // Preset Pianeti
+        const presets = {
+            terra:    { a: 1.00, e: 0.017, M: 1.00 },
+            marte:    { a: 1.52, e: 0.093, M: 1.00 },
+            mercurio: { a: 0.50, e: 0.206, M: 1.00 },
+            cometa:   { a: 2.80, e: 0.750, M: 1.00 }
+        };
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const p = presets[btn.dataset.preset];
+                if (!p) return;
+                state.a = p.a;
+                state.e = p.e;
+                state.M_star = p.M;
+                state.time = 0;
+                state.userZoom = null;
+
+                sliderA.value = p.a;
+                sliderE.value = p.e;
+                sliderM.value = p.M;
+                draw();
+            });
+        });
+
+        // Checkbox Geometria e Vettori
+        document.getElementById('chkGeometry').addEventListener('change', (e) => {
+            state.showGeometry = e.target.checked;
+            draw();
+        });
+
+        document.getElementById('chkVectors').addEventListener('change', (e) => {
+            state.showVectors = e.target.checked;
+            draw();
+        });
+
+        // Controlli Seconda Legge (Aree)
+        const chkAreas = document.getElementById('chkAreas');
+        const areaControls = document.getElementById('areaControls');
+        chkAreas.addEventListener('change', (e) => {
+            state.showAreas = e.target.checked;
+            areaControls.style.opacity = state.showAreas ? '1' : '0.45';
+            areaControls.style.pointerEvents = state.showAreas ? 'auto' : 'none';
+            draw();
+        });
+
+        document.getElementById('selectSectors').addEventListener('change', (e) => {
+            state.numSectors = parseInt(e.target.value, 10);
+            draw();
+        });
+
+        document.getElementById('selectAreaMode').addEventListener('change', (e) => {
+            state.areaMode = e.target.value;
+            draw();
+        });
+
+        // Controlli Zoom
+        document.getElementById('btnZoomIn').addEventListener('click', () => {
+            const rect = container.getBoundingClientRect();
+            const current = getScale(rect.width, rect.height);
+            state.userZoom = Math.min(400, current * 1.25);
+            draw();
+        });
+
+        document.getElementById('btnZoomOut').addEventListener('click', () => {
+            const rect = container.getBoundingClientRect();
+            const current = getScale(rect.width, rect.height);
+            state.userZoom = Math.max(20, current * 0.8);
+            draw();
+        });
+
+        document.getElementById('btnZoomAuto').addEventListener('click', () => {
+            state.userZoom = null;
+            draw();
+        });
+
+        // Zoom con rotellina sul canvas
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const rect = container.getBoundingClientRect();
+            const current = getScale(rect.width, rect.height);
+            const factor = e.deltaY < 0 ? 1.12 : 0.89;
+            state.userZoom = Math.max(20, Math.min(450, current * factor));
+            draw();
+        }, { passive: false });
+
+        // Avvio applicazione al caricamento
+        window.addEventListener('resize', resizeCanvas);
+        window.onload = function () {
+            generateBackgroundStars(150);
+            resizeCanvas();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
